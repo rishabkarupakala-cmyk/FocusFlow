@@ -6,12 +6,21 @@ import authRoutes from "./routes/authRoutes.js";
 
 const app = express();
 
+const allowedOrigins = [
+    "http://localhost:5173",
+    "https://focus-flow-nine-rouge.vercel.app",
+    "https://focus-flow-7s8h5ar51-rishabkarupakala-cmyks-projects.vercel.app",
+    "https://focus-flow-1bx1tpv36-rishabkarupakala-cmyks-projects.vercel.app"
+];
+
 app.use(cors({
-    origin: [
-        "http://localhost:5173",
-        "https://focus-flow-nine-rouge.vercel.app",
-        "https://focus-flow-7s8h5ar51-rishabkarupakala-cmyks-projects.vercel.app"
-    ]
+    origin: (origin, callback) => {
+        if (!origin || allowedOrigins.includes(origin)) {
+            return callback(null, true);
+        }
+
+        return callback(new Error(`CORS blocked origin: ${origin}`));
+    }
 }));
 
 app.use(express.json());
