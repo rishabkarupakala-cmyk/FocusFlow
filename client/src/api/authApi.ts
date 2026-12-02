@@ -1,4 +1,4 @@
-const BASE_URL = "https://focusflow-production-0719.up.railway.app/api/auth";
+const BASE_URL = "https://focusflow-pkt8.onrender.com";
 export async function login(email: string, password: string) {
 
     const response = await fetch(`${BASE_URL}/login`, {
