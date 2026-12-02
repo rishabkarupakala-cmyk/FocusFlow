@@ -1,13 +1,14 @@
 import pool from "./database.js";
 async function testConnection() {
     try {
-        const connection = await pool.getConnection();
-        console.log("✅ Database Connected!");
-        connection.release();
+        const result = await pool.query("SELECT NOW()");
+        console.log("Database connected successfully:", result.rows[0]);
     }
     catch (error) {
-        console.error("❌ Database Connection Failed");
-        console.error(error);
+        console.error("Database connection failed:", error);
+    }
+    finally {
+        await pool.end();
     }
 }
 testConnection();

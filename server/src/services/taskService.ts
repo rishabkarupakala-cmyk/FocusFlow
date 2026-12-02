@@ -1,52 +1,33 @@
+
 import pool from "../config/database.js";
 import { Task } from "../types/tasks.js";
 
 export async function getAllTasks(userId: number) {
-
-    const sql = `
-        SELECT *
-        FROM tasks
-        WHERE user_id = ?
-        ORDER BY create_at DESC
-    `;
-
-    const [rows] = await pool.execute(sql, [userId]);
-
-    return rows;
-
+    const result = await pool.query(
+        `SELECT * FROM tasks
+         WHERE user_id = $1
+         ORDER BY create_at DESC`,
+        [userId]
+    );
+    return result.rows;
 }
 
-export async function createTask(
-    task: Task,
-    userId: number
-) {
-
-    const sql = `
-        INSERT INTO tasks
-        (
-            title,
-            description,
-            category,
-            priority,
-            due_date,
-            user_id
-        )
-        VALUES (?, ?, ?, ?, ?, ?)
-    `;
-
-    const [result] = await pool.execute(sql, [
-
-        task.title,
-        task.description,
-        task.category,
-        task.priority,
-        task.due_date,
-        userId
-
-    ]);
-
-    return result;
-
+export async function createTask(task: Task, userId: number) {
+    const result = await pool.query(
+        `INSERT INTO tasks
+         (title, description, category, priority, due_date, user_id)
+         VALUES ($1, $2, $3, $4, $5, $6)
+         RETURNING *`,
+        [
+            task.title,
+            task.description ?? null,
+            task.category ?? null,
+            task.priority,
+            task.due_date || null,
+            userId
+        ]
+    );
+    return result.rows[0];
 }
 
 export async function updateTask(
@@ -54,151 +35,104 @@ export async function updateTask(
     task: Task,
     userId: number
 ) {
-
-    const sql = `
-        UPDATE tasks
-        SET
-            title = ?,
-            description = ?,
-            category = ?,
-            priority = ?,
-            due_date = ?
-        WHERE id = ?
-        AND user_id = ?
-    `;
-
-    const [result] = await pool.execute(sql, [
-
-        task.title,
-        task.description,
-        task.category,
-        task.priority,
-        task.due_date,
-        id,
-        userId
-
-    ]);
-
-    return result;
-
+    const result = await pool.query(
+        `UPDATE tasks
+         SET title = $1,
+             description = $2,
+             category = $3,
+             priority = $4,
+             due_date = $5
+         WHERE id = $6 AND user_id = $7
+         RETURNING *`,
+        [
+            task.title,
+            task.description ?? null,
+            task.category ?? null,
+            task.priority,
+            task.due_date || null,
+            id,
+            userId
+        ]
+    );
+    return result.rows[0] ?? null;
 }
 
-export async function deleteTask(
-    id: number,
-    userId: number
-) {
-
-    const sql = `
-        DELETE FROM tasks
-        WHERE id = ?
-        AND user_id = ?
-    `;
-
-    const [result] = await pool.execute(sql, [
-
-        id,
-        userId
-
-    ]);
-
-    return result;
-
+export async function deleteTask(id: number, userId: number) {
+    const result = await pool.query(
+        `DELETE FROM tasks
+         WHERE id = $1 AND user_id = $2
+         RETURNING id`,
+        [id, userId]
+    );
+    return result.rows[0] ?? null;
 }
 
 export async function toggleTaskCompletion(
     id: number,
     userId: number
 ) {
-
-    const sql = `
-        UPDATE tasks
-        SET completed = NOT completed
-        WHERE id = ?
-        AND user_id = ?
-    `;
-
-    const [result] = await pool.execute(sql, [
-
-        id,
-        userId
-
-    ]);
-
-    return result;
-
+    const result = await pool.query(
+        `UPDATE tasks
+         SET completed = NOT completed
+         WHERE id = $1 AND user_id = $2
+         RETURNING *`,
+        [id, userId]
+    );
+    return result.rows[0] ?? null;
 }
 
-export async function searchTasks(title: string) {
-
-    const sql = `
-        SELECT *
-        FROM tasks
-        WHERE title LIKE ?
-        ORDER BY create_at DESC
-    `;
-
-    const [rows] = await pool.execute(sql, [`%${title}%`]);
-
-    return rows;
-
+export async function searchTasks(title: string, userId: number) {
+    const result = await pool.query(
+        `SELECT * FROM tasks
+         WHERE title ILIKE $1 AND user_id = $2
+         ORDER BY create_at DESC`,
+        [`%${title}%`, userId]
+    );
+    return result.rows;
 }
 
-export async function filterByCategory(category: string) {
-
-    const sql = `
-        SELECT *
-        FROM tasks
-        WHERE category = ?
-        ORDER BY create_at DESC
-    `;
-
-    const [rows] = await pool.execute(sql, [category]);
-
-    return rows;
-
+export async function filterByCategory(
+    category: string,
+    userId: number
+) {
+    const result = await pool.query(
+        `SELECT * FROM tasks
+         WHERE category = $1 AND user_id = $2
+         ORDER BY create_at DESC`,
+        [category, userId]
+    );
+    return result.rows;
 }
 
-export async function filterByPriority(priority: string) {
-
-    const sql = `
-        SELECT *
-        FROM tasks
-        WHERE priority = ?
-        ORDER BY create_at DESC
-    `;
-
-    const [rows] = await pool.execute(sql, [priority]);
-
-    return rows;
-
+export async function filterByPriority(
+    priority: string,
+    userId: number
+) {
+    const result = await pool.query(
+        `SELECT * FROM tasks
+         WHERE priority = $1 AND user_id = $2
+         ORDER BY create_at DESC`,
+        [priority, userId]
+    );
+    return result.rows;
 }
 
-export async function getCompletedTasks() {
-
-    const sql = `
-        SELECT *
-        FROM tasks
-        WHERE completed = 1
-        ORDER BY create_at DESC
-    `;
-
-    const [rows] = await pool.query(sql);
-
-    return rows;
-
+export async function getCompletedTasks(userId: number) {
+    const result = await pool.query(
+        `SELECT * FROM tasks
+         WHERE completed = TRUE AND user_id = $1
+         ORDER BY create_at DESC`,
+        [userId]
+    );
+    return result.rows;
 }
 
-export async function getPendingTasks() {
-
-    const sql = `
-        SELECT *
-        FROM tasks
-        WHERE completed = 0
-        ORDER BY create_at DESC
-    `;
-
-    const [rows] = await pool.query(sql);
-
-    return rows;
-
+export async function getPendingTasks(userId: number) {
+    const result = await pool.query(
+        `SELECT * FROM tasks
+         WHERE completed = FALSE AND user_id = $1
+         ORDER BY create_at DESC`,
+        [userId]
+    );
+    return result.rows;
 }

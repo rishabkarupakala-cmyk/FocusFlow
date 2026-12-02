@@ -1,56 +1,49 @@
+
 import pool from "../config/database.js";
 import bcrypt from "bcrypt";
 import { generateToken } from "../utils/jwt.js";
 import { User } from "../types/user.js";
 
 export async function registerUser(user: User) {
-const [existing]: any = await pool.execute(
-    "SELECT * FROM users WHERE email = ?",
-    [user.email]
-);
+    const existing = await pool.query(
+        "SELECT id FROM users WHERE email = $1",
+        [user.email]
+    );
 
-if (existing.length > 0) {
-    throw new Error("Email already registered");
-}
+    if (existing.rowCount && existing.rowCount > 0) {
+        throw new Error("Email already registered");
+    }
+
     const hashedPassword = await bcrypt.hash(user.password, 10);
 
-    const sql = `
-        INSERT INTO users(name, email, password)
-        VALUES (?, ?, ?)
-    `;
-
-    const [result]: any = await pool.execute(sql, [
-        user.name,
-        user.email,
-        hashedPassword
-    ]);
+    const result = await pool.query(
+        `INSERT INTO users (name, email, password)
+         VALUES ($1, $2, $3)
+         RETURNING id`,
+        [user.name, user.email, hashedPassword]
+    );
 
     return {
-        id: result.insertId
+        id: Number(result.rows[0].id)
     };
-
 }
 
 export async function loginUser(
     email: string,
     password: string
 ) {
+    const result = await pool.query(
+        `SELECT id, name, email, password
+         FROM users
+         WHERE email = $1`,
+        [email]
+    );
 
-    const sql = `
-        SELECT *
-        FROM users
-        WHERE email = ?
-    `;
-
-    const [rows]: any = await pool.execute(sql, [email]);
-
-    if (rows.length === 0) {
-
-        throw new Error("User not found");
-
+    if (result.rows.length === 0) {
+        throw new Error("Invalid email or password");
     }
 
-    const user = rows[0];
+    const user = result.rows[0];
 
     const match = await bcrypt.compare(
         password,
@@ -58,27 +51,18 @@ export async function loginUser(
     );
 
     if (!match) {
-
-        throw new Error("Invalid password");
-
+        throw new Error("Invalid email or password");
     }
 
-    const token = generateToken(user.id);
+    const id = Number(user.id);
+    const token = generateToken(id);
 
     return {
-
         token,
-
         user: {
-
-            id: user.id,
-
+            id,
             name: user.name,
-
             email: user.email
-
         }
-
     };
-
 }

@@ -1,15 +1,15 @@
 import express from "express";
 import cors from "cors";
+import taskRoutes from "./routes/taskRoutes.js";
+import authRoutes from "./routes/authRoutes.js";
 const app = express();
 app.use(cors());
 app.use(express.json());
+app.use("/api/auth", authRoutes);
 app.get("/", (req, res) => {
-    res.send("Root works");
-});
-app.get("/api/tasks", (req, res) => {
     res.json({
-        success: true,
-        message: "API is working!"
+        message: "Welcome to FocusFlow API 🚀"
     });
 });
+app.use("/api/tasks", taskRoutes);
 export default app;
