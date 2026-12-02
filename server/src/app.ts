@@ -6,16 +6,15 @@ import authRoutes from "./routes/authRoutes.js";
 
 const app = express();
 
-const allowedOrigins = [
-    "http://localhost:5173",
-    "https://focus-flow-nine-rouge.vercel.app",
-    "https://focus-flow-7s8h5ar51-rishabkarupakala-cmyks-projects.vercel.app",
-    "https://focus-flow-1bx1tpv36-rishabkarupakala-cmyks-projects.vercel.app"
-];
-
 app.use(cors({
     origin: (origin, callback) => {
-        if (!origin || allowedOrigins.includes(origin)) {
+        const allowed =
+            !origin ||
+            origin === "http://localhost:5173" ||
+            origin === "https://focus-flow-nine-rouge.vercel.app" ||
+            /^https:\/\/focus-flow-[a-z0-9-]+-rishabkarupakala-cmyks-projects\.vercel\.app$/.test(origin);
+
+        if (allowed) {
             return callback(null, true);
         }
 
